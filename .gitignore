@@ -1,0 +1,10 @@
+# Build output
+/leapdump
+bin/
+
+# Go
+*.test
+*.out
+
+# macOS
+.DS_Store
