@@ -18,25 +18,37 @@
 // # Requirements
 //
 // This package uses cgo and links Ultraleap's proprietary LeapC library, so it
-// only builds on a machine with the SDK installed. It needs:
+// only builds on macOS or Linux with the SDK installed. It needs:
 //
-//   - Ultraleap Hyperion 6.0 or later, installed at
-//     /Applications/Ultraleap Hand Tracking.app, with the tracking service
-//     running. Version 6 is a hard requirement, not a recommendation: this
-//     package links libLeapC.6.dylib, and Gemini v5 ships libLeapC.5.dylib
-//     under a different install name.
+//   - Ultraleap Hyperion 6.0 or later, with the tracking service running.
+//     Version 6 is a hard requirement, not a recommendation: this package links
+//     the version 6 library by name, and Gemini v5 ships version 5 under a
+//     different install name, so the build does not link against it.
 //   - A Leap Motion Controller 2, the device Hyperion supports.
 //
-// The header and library are referenced in place from that installation. For an
-// SDK somewhere else, point cgo at it through the environment, which takes
-// precedence over the paths compiled in here:
+// The header and library are referenced in place from the installation, at the
+// location each platform's installer uses:
 //
+//	macOS   /Applications/Ultraleap Hand Tracking.app/Contents/LeapSDK
+//	        {include/LeapC.h, lib/libLeapC.6.dylib}
+//	Linux   /usr/include/LeapC.h
+//	        /usr/lib/ultraleap-hand-tracking-service/libLeapC.so.6
+//
+// For an SDK somewhere else, point cgo at it through the environment, which
+// takes precedence over the paths compiled in here:
+//
+//	# macOS
 //	export SDK="/opt/LeapSDK"
 //	export CGO_CFLAGS="-I$SDK/include"
 //	export CGO_LDFLAGS="-L$SDK/lib -lLeapC.6 -Wl,-rpath,$SDK/lib"
 //
-// A binary built this way resolves libLeapC.6.dylib at run time through the
-// runpath, so nothing is copied and nothing is redistributed.
+//	# Linux
+//	export SDK="/opt/LeapSDK"
+//	export CGO_CFLAGS="-I$SDK/include"
+//	export CGO_LDFLAGS="-L$SDK/lib -l:libLeapC.so.6 -Wl,-rpath,$SDK/lib"
+//
+// A binary built this way resolves the library at run time through the runpath,
+// so nothing is copied and nothing is redistributed.
 //
 // Programs that need to build and test without any of this should depend on
 // [github.com/studiome/leapgo] and [github.com/studiome/leapgo/mock], which are

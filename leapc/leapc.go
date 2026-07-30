@@ -4,6 +4,13 @@ package leapc
 #cgo darwin CFLAGS: -I"/Applications/Ultraleap Hand Tracking.app/Contents/LeapSDK/include"
 #cgo darwin LDFLAGS: -L"/Applications/Ultraleap Hand Tracking.app/Contents/LeapSDK/lib" -lLeapC.6 -Wl,-rpath,"/Applications/Ultraleap Hand Tracking.app/Contents/LeapSDK/lib"
 
+// On Linux the tracking service package installs LeapC.h into /usr/include,
+// which the compiler already searches, so only the library needs locating. The
+// soname is spelled out rather than passed as -lLeapC so that the link fails on
+// a Gemini v5 install, which ships libLeapC.so.5, instead of building against a
+// version this package does not support.
+#cgo linux LDFLAGS: -L/usr/lib/ultraleap-hand-tracking-service -l:libLeapC.so.6 -Wl,-rpath,/usr/lib/ultraleap-hand-tracking-service
+
 #include "shim.h"
 */
 import "C"

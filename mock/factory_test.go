@@ -203,24 +203,50 @@ func mirrorX(v leapgo.Vec3) leapgo.Vec3 { return leapgo.Vec3{X: -v.X, Y: v.Y, Z:
 
 // TestBundledRecordingsAreCurrent fails when the embedded JSON has drifted from
 // what the factory now produces. Run "go generate ./mock/..." to fix it.
+//
+// The numbers are compared with a tolerance rather than byte for byte, because
+// Go promises nothing about floating-point results being bit-identical across
+// architectures: the compiler may contract a multiply and an add into a single
+// FMA where the hardware has one, so the same factory produces last-digit
+// differences on, say, arm64 and amd64. Byte equality would fail on whichever
+// machine did not generate the files. The encoding is still checked exactly, by
+// writing the file's own contents back out — that involves no arithmetic, so a
+// hand-edited or stale-format file is still caught.
 func TestBundledRecordingsAreCurrent(t *testing.T) {
+	// The tolerance TestMatchesLeapSwiftRecordings uses, for the same kind of
+	// reason: single-precision rounding, not drift.
+	const tolerance = 1e-4
+
 	for _, scenario := range mock.Scenarios() {
 		t.Run(string(scenario), func(t *testing.T) {
+			path := filepath.Join("recordings", string(scenario)+".json")
+			onDisk, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatalf("reading bundled recording: %v", err)
+			}
 			bundled, err := mock.Bundled(scenario)
 			if err != nil {
 				t.Fatalf("loading bundled recording: %v", err)
 			}
-			regenerated := mock.Generate(scenario, time.Second, bundled.Rate)
 
-			var onDisk, fresh bytes.Buffer
-			if err := bundled.Write(&onDisk); err != nil {
+			var reencoded bytes.Buffer
+			if err := bundled.Write(&reencoded); err != nil {
 				t.Fatal(err)
 			}
-			if err := regenerated.Write(&fresh); err != nil {
-				t.Fatal(err)
+			if !bytes.Equal(onDisk, reencoded.Bytes()) {
+				t.Errorf("bundled recording is not what Write would produce; run: go generate ./mock/...")
 			}
-			if !bytes.Equal(onDisk.Bytes(), fresh.Bytes()) {
-				t.Errorf("bundled recording is stale; run: go generate ./mock/...")
+
+			regenerated := mock.Generate(scenario, time.Second, bundled.Rate)
+			if regenerated.Name != bundled.Name {
+				t.Errorf("name = %q, want %q", regenerated.Name, bundled.Name)
+			}
+			if len(regenerated.Frames) != len(bundled.Frames) {
+				t.Fatalf("frames = %d, want %d; bundled recording is stale, run: go generate ./mock/...",
+					len(regenerated.Frames), len(bundled.Frames))
+			}
+			for i := range bundled.Frames {
+				compareFrame(t, i, regenerated.Frames[i], bundled.Frames[i], tolerance)
 			}
 		})
 	}

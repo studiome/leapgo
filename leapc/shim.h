@@ -2,7 +2,8 @@
 //
 // LeapC.h is `#pragma pack(1)` from top to bottom, and cgo lays Go structs out
 // with natural alignment. It cannot always reconcile the two, and where it
-// fails it fails silently -- these differ on macOS/arm64:
+// fails it fails silently -- these differ, by the same amounts on both
+// macOS/arm64 and Linux/amd64:
 //
 //     LEAP_HAND               C=1084  Go=1088
 //     LEAP_DEVICE_REF         C=12    Go=16

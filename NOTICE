@@ -7,7 +7,8 @@ the Ultraleap Tracking SDK, the Ultraleap Hand Tracking Software, or the
 separately under the Ultraleap Enterprise Licence, which is included with your
 Ultraleap installation at:
 
-    /Applications/Ultraleap Hand Tracking.app/Contents/LeapSDK/LICENSE.md
+    macOS  /Applications/Ultraleap Hand Tracking.app/Contents/LeapSDK/LICENSE.md
+    Linux  /usr/share/doc/ultraleap-hand-tracking-service/LICENSE.md
 
 By installing and using the Ultraleap SDK you accept that agreement directly
 with Ultraleap. leapgo grants you no rights to it, and using leapgo does

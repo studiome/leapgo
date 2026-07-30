@@ -1,7 +1,7 @@
 # leapgo
 
-A Go binding for Ultraleap hand tracking on macOS, wrapping the `LeapC` API in
-channels, contexts, and plain structs.
+A Go binding for Ultraleap hand tracking on macOS and Linux, wrapping the
+`LeapC` API in channels, contexts, and plain structs.
 
 Hand tracking itself is provided by **Ultraleap Hand Tracking** and Ultraleap
 hardware. leapgo performs no tracking of its own — it is a thin Go binding over
@@ -50,18 +50,17 @@ testable off the desk it was written at.
 
 ## Requirements
 
-- macOS, and Go 1.24 or later
-- **Ultraleap Hyperion 6.0 or later** installed at
-  `/Applications/Ultraleap Hand Tracking.app`, with the tracking service
-  running.
+- macOS or Linux, and Go 1.24 or later
+- **Ultraleap Hyperion 6.0 or later**, with the tracking service running.
   [Download](https://www.ultraleap.com/downloads/leap-motion-controller-2/)
 - A **Leap Motion Controller 2**, the device Hyperion supports
 
-> Version 6 is a hard requirement, not a recommendation. leapgo links
-> `libLeapC.6.dylib`. The previous release, **Ultraleap Gemini** (v5), ships
-> `libLeapC.5.dylib` under a different install name, so the build will not link
-> against it. Hyperion also does not support the original Leap Motion
-> Controller, for which Gemini v5 remains current.
+> Version 6 is a hard requirement, not a recommendation. leapgo links the
+> version 6 library by name — `libLeapC.6.dylib` on macOS, `libLeapC.so.6` on
+> Linux. The previous release, **Ultraleap Gemini** (v5), ships version 5 under
+> a different install name, so the build will not link against it. Hyperion also
+> does not support the original Leap Motion Controller, for which Gemini v5
+> remains current.
 
 Nothing above is needed to use `leapgo` and `leapgo/mock` alone.
 
@@ -75,22 +74,32 @@ go get github.com/studiome/leapgo
 headers are proprietary and cannot be redistributed, so the build references
 them in place from your local installation:
 
-| What | Where the build looks |
-| ---- | --------------------- |
-| `LeapC.h` | `/Applications/Ultraleap Hand Tracking.app/Contents/LeapSDK/include` |
-| `libLeapC.6.dylib` | `/Applications/Ultraleap Hand Tracking.app/Contents/LeapSDK/lib` |
+| Platform | What | Where the build looks |
+| -------- | ---- | --------------------- |
+| macOS | `LeapC.h` | `/Applications/Ultraleap Hand Tracking.app/Contents/LeapSDK/include` |
+| macOS | `libLeapC.6.dylib` | `/Applications/Ultraleap Hand Tracking.app/Contents/LeapSDK/lib` |
+| Linux | `LeapC.h` | `/usr/include`, where the service package installs it |
+| Linux | `libLeapC.so.6` | `/usr/lib/ultraleap-hand-tracking-service` |
 
-For an SDK somewhere else, point cgo at it through the environment. These take
-precedence over the paths compiled into the package:
+On Linux those are the paths the `ultraleap-hand-tracking-service` package uses,
+so a stock install needs nothing further. For an SDK somewhere else, point cgo at
+it through the environment. These take precedence over the paths compiled into
+the package:
 
 ```bash
+# macOS
 export SDK="/opt/LeapSDK"
 export CGO_CFLAGS="-I$SDK/include"
 export CGO_LDFLAGS="-L$SDK/lib -lLeapC.6 -Wl,-rpath,$SDK/lib"
+
+# Linux
+export SDK="/opt/LeapSDK"
+export CGO_CFLAGS="-I$SDK/include"
+export CGO_LDFLAGS="-L$SDK/lib -l:libLeapC.so.6 -Wl,-rpath,$SDK/lib"
 ```
 
-A binary built this way resolves `libLeapC.6.dylib` at run time through the
-runpath, so nothing is copied and nothing is redistributed.
+A binary built this way resolves the library at run time through the runpath, so
+nothing is copied and nothing is redistributed.
 
 ## Trying it
 
@@ -243,7 +252,7 @@ are working on it.
 
 **Every LeapC struct is `#pragma pack(1)`.** cgo lays Go structs out with
 natural alignment and cannot always reconcile the two — and where it fails, it
-fails silently. On macOS/arm64:
+fails silently. On macOS/arm64 and Linux/amd64 alike:
 
 | Struct | C | Go |
 | ------ | - | -- |
@@ -303,7 +312,8 @@ not cover the Ultraleap Tracking SDK, the Ultraleap Hand Tracking Software, or
 `libLeapC`, none of which are redistributed here. Those are proprietary works of
 Ultraleap Limited, licensed separately under the Ultraleap Enterprise Licence,
 included with your Ultraleap installation at
-`/Applications/Ultraleap Hand Tracking.app/Contents/LeapSDK/LICENSE.md`.
+`/Applications/Ultraleap Hand Tracking.app/Contents/LeapSDK/LICENSE.md` on macOS
+and `/usr/share/doc/ultraleap-hand-tracking-service/LICENSE.md` on Linux.
 
 By installing and using the Ultraleap SDK you accept that agreement directly
 with Ultraleap. leapgo grants you no rights to it, and using leapgo does not
